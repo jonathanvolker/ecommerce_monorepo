@@ -25,6 +25,17 @@ const statusColors: Record<string, string> = {
   CANCELLED: 'bg-red-900 text-red-300',
 };
 
+// Etiquetas cortas para la tabla del celular
+const shortStatusLabels: Record<string, string> = {
+  PENDING_PAYMENT: 'Pendiente',
+  PAYMENT_CONFIRMED: 'Pagado',
+  PREPARING: 'Preparando',
+  READY_FOR_PICKUP: 'Para retirar',
+  SHIPPED: 'Enviado',
+  DELIVERED: 'Entregado',
+  CANCELLED: 'Cancelado',
+};
+
 const shippingLabels: Record<string, string> = {
   PICKUP: 'Retiro en Local',
   VIA_CARGO: 'Via Cargo',
@@ -42,6 +53,7 @@ export default function OrdersAdmin() {
   const [dateTo, setDateTo] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchOrders();
@@ -115,11 +127,11 @@ export default function OrdersAdmin() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-6">Gestión de Pedidos</h2>
+      <h2 className="text-lg md:text-2xl font-bold mb-3 md:mb-6"><span className="max-md:hidden">Gestión de </span>Pedidos</h2>
 
       {/* Filtros de fecha */}
-      <div className="bg-gray-900 rounded-lg p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="bg-gray-900 rounded-lg p-3 md:p-4 mb-3 md:mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
           <div>
             <label className="block text-sm font-medium mb-2">Desde</label>
             <DatePicker
@@ -128,7 +140,8 @@ export default function OrdersAdmin() {
                 setDateFrom(date ? date.toISOString().split('T')[0] : '');
                 setCurrentPage(1);
               }}
-              className="input w-full"
+              className="input w-full max-md:!px-3 max-md:!py-2 max-md:placeholder:text-sm"
+              wrapperClassName="max-md:w-full"
               placeholderText="Seleccionar fecha"
               dateFormat="dd/MM/yyyy"
             />
@@ -141,7 +154,8 @@ export default function OrdersAdmin() {
                 setDateTo(date ? date.toISOString().split('T')[0] : '');
                 setCurrentPage(1);
               }}
-              className="input w-full"
+              className="input w-full max-md:!px-3 max-md:!py-2 max-md:placeholder:text-sm"
+              wrapperClassName="max-md:w-full"
               placeholderText="Seleccionar fecha"
               dateFormat="dd/MM/yyyy"
             />
@@ -153,12 +167,12 @@ export default function OrdersAdmin() {
                 setDateTo('');
                 setCurrentPage(1);
               }}
-              className="btn bg-gray-700 hover:bg-gray-600 w-full"
+              className="btn bg-gray-700 hover:bg-gray-600 w-full max-md:!py-2 max-md:text-sm"
             >
               Limpiar
             </button>
           </div>
-          <div className="flex items-end">
+          <div className="flex items-end max-md:items-center max-md:justify-end">
             <p className="text-sm text-gray-400">
               {filteredOrders.length > 0 ? `${paginatedOrders.length} de ${filteredOrders.length}` : 'Sin resultados'}
             </p>
@@ -173,20 +187,47 @@ export default function OrdersAdmin() {
           <div className="bg-gray-900 rounded-lg p-8 text-center text-gray-400">No hay pedidos en el rango de fechas seleccionado</div>
         ) : (
           <>
-            <div className="space-y-4">
+            <div className="max-md:bg-gray-900 max-md:rounded-lg max-md:overflow-hidden max-md:divide-y max-md:divide-gray-800 md:space-y-4">
+              {/* Encabezado de la tabla (solo celular) */}
+              <div className="md:hidden grid grid-cols-[minmax(0,1fr)_4.5rem_6rem] gap-2 px-3 py-2 bg-gray-800 text-xs font-semibold text-gray-400">
+                <span>Pedido</span>
+                <span className="text-right">Total</span>
+                <span className="text-center">Estado</span>
+              </div>
               {paginatedOrders.map((order) => (
-            <div key={order._id} className="bg-gray-900 rounded-lg p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <p className="font-semibold">Pedido #{order._id.slice(-8).toUpperCase()}</p>
+            <div key={order._id}>
+            <button
+              type="button"
+              onClick={() => setExpandedId(expandedId === order._id ? null : order._id)}
+              aria-expanded={expandedId === order._id}
+              className={`md:hidden w-full grid grid-cols-[minmax(0,1fr)_4.5rem_6rem] gap-2 items-center px-3 py-2.5 text-left ${expandedId === order._id ? 'bg-gray-800' : ''}`}
+            >
+              <span className="min-w-0">
+                <span className="block text-sm font-medium truncate">
+                  {typeof order.user === 'object' ? order.user.firstName || order.user.email : order.user}
+                </span>
+                <span className="block text-[11px] text-gray-400 truncate">
+                  #{order._id.slice(-8).toUpperCase()} · {new Date(order.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}
+                </span>
+              </span>
+              <span className="text-sm font-semibold text-right">${(order.totalAmount || 0).toLocaleString('es-AR')}</span>
+              <span className={`justify-self-center px-2 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${statusColors[order.orderStatus] || 'bg-gray-700'}`}>
+                {shortStatusLabels[order.orderStatus] || order.orderStatus}
+              </span>
+            </button>
+
+            <div className={`bg-gray-900 md:rounded-lg p-3 md:p-6 ${expandedId === order._id ? '' : 'max-md:hidden'}`}>
+              <div className="flex justify-between items-start gap-3 mb-3 md:mb-4">
+                <div className="max-md:min-w-0 max-md:break-words">
+                  <p className="max-md:hidden font-semibold">Pedido #{order._id.slice(-8).toUpperCase()}</p>
                   <p className="text-sm text-gray-400">{new Date(order.createdAt).toLocaleString('es-AR')}</p>
                   {typeof order.user === 'object' && order.user.firstName && (
-                    <p className="text-sm font-medium">{order.user.firstName}</p>
+                    <p className="max-md:hidden text-sm font-medium">{order.user.firstName}</p>
                   )}
                   <p className="text-sm text-gray-400">{typeof order.user === 'object' ? order.user.email : order.user}</p>
                 </div>
-                <div className="text-right">
-                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${statusColors[order.orderStatus] || 'bg-gray-700'}`}>
+                <div className="max-md:hidden text-right">
+                  <span className={`px-3 py-1 rounded-full text-sm font-semibold max-md:text-xs max-md:whitespace-nowrap ${statusColors[order.orderStatus] || 'bg-gray-700'}`}>
                     {statusLabels[order.orderStatus] || order.orderStatus}
                   </span>
                 </div>
@@ -199,7 +240,7 @@ export default function OrdersAdmin() {
                     <span>
                       {item.name} x{item.quantity}
                     </span>
-                    <span>${((item.price || 0) * (item.quantity || 0)).toLocaleString()}</span>
+                    <span>${((item.price || 0) * (item.quantity || 0)).toLocaleString('es-AR')}</span>
                   </div>
                 ))}
               </div>
@@ -212,12 +253,12 @@ export default function OrdersAdmin() {
                 <div className="flex justify-between">
                   <span className="text-sm text-gray-400">Costo de Envío</span>
                   <span className="text-primary">
-                    {order.shippingCost && order.shippingCost > 0 ? `$${order.shippingCost.toLocaleString()}` : 'Gratis'}
+                    {order.shippingCost && order.shippingCost > 0 ? `$${order.shippingCost.toLocaleString('es-AR')}` : 'Gratis'}
                   </span>
                 </div>
                 <div className="flex justify-between font-bold border-t border-gray-600 pt-3 mt-3">
                   <span>Total</span>
-                  <span className="text-primary">${(order.totalAmount || 0).toLocaleString()}</span>
+                  <span className="text-primary">${(order.totalAmount || 0).toLocaleString('es-AR')}</span>
                 </div>
                 {order.shippingAddress && (
                   <>
@@ -241,6 +282,7 @@ export default function OrdersAdmin() {
               <button onClick={() => handleOrderClick(order)} className="btn btn-primary w-full mt-4">
                 Gestionar Pedido
               </button>
+            </div>
             </div>
             ))}
             </div>
@@ -302,16 +344,16 @@ export default function OrdersAdmin() {
                     {selectedOrder.items?.map((item, idx) => (
                       <div key={idx} className="flex justify-between text-sm">
                         <span className="text-gray-400">{item.name} x{item.quantity}</span>
-                        <span className="text-primary">${((item.price || 0) * (item.quantity || 0)).toLocaleString()}</span>
+                        <span className="text-primary">${((item.price || 0) * (item.quantity || 0)).toLocaleString('es-AR')}</span>
                       </div>
                     ))}
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-400">Envío ({shippingLabels[selectedOrder.shippingMethod] || selectedOrder.shippingMethod})</span>
-                      <span className="text-primary">{typeof selectedOrder.shippingCost === 'number' && selectedOrder.shippingCost > 0 ? `$${selectedOrder.shippingCost.toLocaleString()}` : 'Gratis'}</span>
+                      <span className="text-primary">{typeof selectedOrder.shippingCost === 'number' && selectedOrder.shippingCost > 0 ? `$${selectedOrder.shippingCost.toLocaleString('es-AR')}` : 'Gratis'}</span>
                     </div>
                     <div className="flex justify-between text-lg font-bold pt-2 border-t border-gray-600">
                       <span>Total</span>
-                      <span className="text-primary">${selectedOrder.totalAmount?.toLocaleString()}</span>
+                      <span className="text-primary">${selectedOrder.totalAmount?.toLocaleString('es-AR')}</span>
                     </div>
                   </div>
                 </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '@/lib/axios';
 import DatePicker from 'react-datepicker';
@@ -35,6 +35,7 @@ const shippingLabels: Record<string, string> = {
 
 export default function Profile() {
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const { user, logout } = useAuthStore();
   const [orders, setOrders] = useState<IOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,6 +51,17 @@ export default function Profile() {
     }
     fetchOrders();
   }, [user, navigate]);
+
+  // El menú enlaza a /profile#pedidos
+  useEffect(() => {
+    if (hash === '#pedidos' && !loading) {
+      document.getElementById('pedidos')?.scrollIntoView();
+    }
+  }, [hash, loading]);
+
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [hash]);
 
   const fetchOrders = async () => {
     try {
@@ -144,7 +156,7 @@ export default function Profile() {
       </div>
 
       {/* Historial de pedidos */}
-      <div>
+      <div id="pedidos" className="scroll-mt-20 lg:scroll-mt-8">
         <h2 className="text-2xl font-bold mb-6">Mis Pedidos</h2>
 
         {/* Filtros de fecha */}
@@ -249,7 +261,7 @@ export default function Profile() {
                           <span className="text-gray-400">
                             {item.name} x{qty}
                           </span>
-                          <span className="text-white">${total.toLocaleString()}</span>
+                          <span className="text-white">${total.toLocaleString('es-AR')}</span>
                         </div>
                       );
                     })}
@@ -264,7 +276,7 @@ export default function Profile() {
                       <span className="text-gray-400">
                         Envío ({order.shippingMethod === 'VIA_CARGO' ? 'Vía Cargo' : order.shippingMethod === 'CORREO_ARGENTINO' ? 'Correo Argentino' : 'Retiro en local'})
                       </span>
-                      <span className="text-white">${order.shippingCost.toLocaleString()}</span>
+                      <span className="text-white">${order.shippingCost.toLocaleString('es-AR')}</span>
                     </div>
                   )}
                 </div>
@@ -273,7 +285,7 @@ export default function Profile() {
                   <div></div>
                   <div className="text-right md:text-right flex flex-col items-end">
                     <p className="text-sm text-gray-400">Total</p>
-                    <p className="text-xl font-bold text-primary">${order.totalAmount.toLocaleString()}</p>
+                    <p className="text-xl font-bold text-primary">${order.totalAmount.toLocaleString('es-AR')}</p>
                   </div>
                 </div>
 

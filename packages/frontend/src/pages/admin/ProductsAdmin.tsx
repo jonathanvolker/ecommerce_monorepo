@@ -200,25 +200,25 @@ export default function ProductsAdmin() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">Gestión de Productos</h2>
+      <div className="flex justify-between items-center gap-3 mb-3 md:mb-6">
+        <h2 className="text-lg md:text-2xl font-bold"><span className="max-md:hidden">Gestión de </span>Productos</h2>
         <button
           onClick={() => {
             resetForm();
             setShowModal(true);
           }}
-          className="btn btn-primary"
+          className="btn btn-primary max-md:!px-4 max-md:!py-2 max-md:text-sm whitespace-nowrap"
         >
-          + Nuevo Producto
+          + Nuevo<span className="max-md:hidden"> Producto</span>
         </button>
       </div>
 
       {/* Buscador */}
-      <div className="mb-6">
+      <div className="mb-3 md:mb-6">
         <input
           type="text"
           placeholder="Buscar por nombre, descripción o categoría..."
-          className="input w-full max-w-md"
+          className="input w-full max-w-md max-md:!py-2.5 max-md:placeholder:text-xs"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
@@ -247,64 +247,31 @@ export default function ProductsAdmin() {
 
         return (
           <>
-            <div className="space-y-3 md:space-y-4 mb-6">
-              {/* Fila 1 */}
-              <div className="grid grid-cols-3 gap-2 md:gap-4">
-                {currentProducts.slice(0, 3).map((product) => (
-                  <div key={product._id} className="bg-gray-900 rounded-lg overflow-hidden">
-                    <div className="aspect-square bg-gray-800 overflow-hidden">
-                      {product.images[0] ? (
-                        <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">Sin imagen</div>
-                      )}
-                    </div>
-                    <div className="p-2 md:p-3">
-                      <h3 className="font-semibold mb-1 line-clamp-1 text-xs md:text-sm">{product.name}</h3>
-                      <p className="text-primary font-bold mb-1 text-sm md:text-base">${product.price.toLocaleString()}</p>
-                      <p className="text-xs text-gray-400 mb-2">Stock: {product.stock}</p>
-                      <div className="flex gap-1">
-                        <button onClick={() => handleEdit(product)} className="btn bg-dark-light hover:bg-gray-700 border border-gray-600 flex-1 text-xs py-1">
-                          Editar
-                        </button>
-                        <button onClick={() => handleDelete(product._id)} className="btn bg-red-900 hover:bg-red-800 flex-1 text-xs py-1">
-                          Eliminar
-                        </button>
-                      </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4 mb-6">
+              {currentProducts.map((product) => (
+                <div key={product._id} className="bg-gray-900 rounded-lg overflow-hidden flex flex-col">
+                  <div className="aspect-square bg-gray-800 overflow-hidden">
+                    {product.images[0] ? (
+                      <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">Sin imagen</div>
+                    )}
+                  </div>
+                  <div className="p-2 md:p-3 flex flex-col flex-1">
+                    <h3 className="font-semibold mb-1 line-clamp-2 text-xs md:text-sm">{product.name}</h3>
+                    <p className="text-primary font-bold mb-1 text-sm md:text-base">${product.price.toLocaleString('es-AR')}</p>
+                    <p className="text-xs text-gray-400 mb-2">Stock: {product.stock}</p>
+                    <div className="mt-auto grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button onClick={() => handleEdit(product)} className="btn bg-dark-light hover:bg-gray-700 border border-gray-600 !px-2 !py-2 text-xs">
+                        Editar
+                      </button>
+                      <button onClick={() => handleDelete(product._id)} className="btn bg-red-900 hover:bg-red-800 !px-2 !py-2 text-xs">
+                        Eliminar
+                      </button>
                     </div>
                   </div>
-                ))}
-              </div>
-
-              {/* Fila 2 */}
-              {currentProducts.length > 3 && (
-                <div className="grid grid-cols-3 gap-2 md:gap-4">
-                  {currentProducts.slice(3, 6).map((product) => (
-                    <div key={product._id} className="bg-gray-900 rounded-lg overflow-hidden">
-                      <div className="aspect-square bg-gray-800 overflow-hidden">
-                        {product.images[0] ? (
-                          <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">Sin imagen</div>
-                        )}
-                      </div>
-                      <div className="p-2 md:p-3">
-                        <h3 className="font-semibold mb-1 line-clamp-1 text-xs md:text-sm">{product.name}</h3>
-                        <p className="text-primary font-bold mb-1 text-sm md:text-base">${product.price.toLocaleString()}</p>
-                        <p className="text-xs text-gray-400 mb-2">Stock: {product.stock}</p>
-                        <div className="flex gap-1">
-                          <button onClick={() => handleEdit(product)} className="btn bg-dark-light hover:bg-gray-700 border border-gray-600 flex-1 text-xs py-1">
-                            Editar
-                          </button>
-                          <button onClick={() => handleDelete(product._id)} className="btn bg-red-900 hover:bg-red-800 flex-1 text-xs py-1">
-                            Eliminar
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
                 </div>
-              )}
+              ))}
             </div>
 
             {/* Paginación */}

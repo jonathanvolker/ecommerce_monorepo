@@ -75,7 +75,7 @@ export default function Cart() {
 
                     {/* Precio unitario */}
                     <div className="col-span-2 text-right">
-                      <span className="text-sm">${item.price.toLocaleString()}</span>
+                      <span className="text-sm">${item.price.toLocaleString('es-AR')}</span>
                     </div>
 
                     {/* Cantidad */}
@@ -99,7 +99,7 @@ export default function Cart() {
 
                     {/* Total y eliminar */}
                     <div className="col-span-2 flex items-center justify-between gap-2">
-                      <span className="text-primary font-bold text-sm">${itemTotal.toLocaleString()}</span>
+                      <span className="text-primary font-bold text-sm">${itemTotal.toLocaleString('es-AR')}</span>
                       <button
                         onClick={() => removeItem(item.productId)}
                         className="text-red-500 hover:text-red-400 text-xs"
@@ -127,7 +127,7 @@ export default function Cart() {
                       <div className="flex-1 flex flex-col justify-between">
                         <div>
                           <h3 className="text-sm font-medium line-clamp-2">{item.name}</h3>
-                          <p className="text-primary font-bold text-base">${item.price.toLocaleString()}</p>
+                          <p className="text-primary font-bold text-base">${item.price.toLocaleString('es-AR')}</p>
                         </div>
                         <button
                           onClick={() => removeItem(item.productId)}
@@ -154,7 +154,7 @@ export default function Cart() {
                             +
                           </button>
                         </div>
-                        <span className="text-primary font-bold text-sm">${itemTotal.toLocaleString()}</span>
+                        <span className="text-primary font-bold text-sm">${itemTotal.toLocaleString('es-AR')}</span>
                       </div>
                     </div>
                   </div>
@@ -180,7 +180,7 @@ export default function Cart() {
             <div className="space-y-3 py-4 border-y border-gray-700">
               <div className="flex justify-between text-xl font-bold">
                 <span>Total</span>
-                <span className="text-primary">${total.toLocaleString()}</span>
+                <span className="text-primary">${total.toLocaleString('es-AR')}</span>
               </div>
             </div>
 

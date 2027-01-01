@@ -116,12 +116,12 @@ export default function StoreConfigAdmin() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-6">Configuración de la Tienda</h2>
+      <h2 className="text-lg md:text-2xl font-bold mb-3 md:mb-6">Configuración de la Tienda</h2>
 
-      <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+      <form onSubmit={handleSubmit} className="max-w-2xl space-y-3 md:space-y-6">
         {/* Datos bancarios */}
-        <div className="bg-gray-900 rounded-lg p-6">
-          <h3 className="text-xl font-semibold mb-4">Datos Bancarios</h3>
+        <div className="bg-gray-900 rounded-lg p-4 md:p-6">
+          <h3 className="text-base md:text-xl font-semibold mb-3 md:mb-4">Datos Bancarios</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">CBU *</label>
@@ -174,8 +174,8 @@ export default function StoreConfigAdmin() {
         </div>
 
         {/* Información General */}
-        <div className="bg-gray-900 rounded-lg p-6">
-          <h3 className="text-xl font-semibold mb-4">Información General</h3>
+        <div className="bg-gray-900 rounded-lg p-4 md:p-6">
+          <h3 className="text-base md:text-xl font-semibold mb-3 md:mb-4">Información General</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">Nombre de la Tienda *</label>
@@ -215,8 +215,8 @@ export default function StoreConfigAdmin() {
         </div>
 
         {/* Instrucciones */}
-        <div className="bg-gray-900 rounded-lg p-6">
-          <h3 className="text-xl font-semibold mb-4">Instrucciones</h3>
+        <div className="bg-gray-900 rounded-lg p-4 md:p-6">
+          <h3 className="text-base md:text-xl font-semibold mb-3 md:mb-4">Instrucciones</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">Instrucciones de Retiro</label>
@@ -243,8 +243,8 @@ export default function StoreConfigAdmin() {
         </div>
 
         {/* Costos de Envío */}
-        <div className="bg-gray-900 rounded-lg p-6">
-          <h3 className="text-xl font-semibold mb-4">Costos de Envío</h3>
+        <div className="bg-gray-900 rounded-lg p-4 md:p-6">
+          <h3 className="text-base md:text-xl font-semibold mb-3 md:mb-4">Costos de Envío</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">Costo Vía Cargo ($)</label>
@@ -283,8 +283,8 @@ export default function StoreConfigAdmin() {
         </div>
 
         {/* Personalización */}
-        <div className="bg-gray-900 rounded-lg p-6">
-          <h3 className="text-xl font-semibold mb-4">Personalización de Textos</h3>
+        <div className="bg-gray-900 rounded-lg p-4 md:p-6">
+          <h3 className="text-base md:text-xl font-semibold mb-3 md:mb-4">Personalización de Textos</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">Texto Principal (Home)</label>
@@ -337,8 +337,8 @@ export default function StoreConfigAdmin() {
         </div>
 
         {/* Políticas */}
-        <div className="bg-gray-900 rounded-lg p-6">
-          <h3 className="text-xl font-semibold mb-4">Políticas y Términos</h3>
+        <div className="bg-gray-900 rounded-lg p-4 md:p-6">
+          <h3 className="text-base md:text-xl font-semibold mb-3 md:mb-4">Políticas y Términos</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">Política de Privacidad</label>

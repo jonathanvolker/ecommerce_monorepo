@@ -107,7 +107,7 @@ export function buildOrderConfirmationEmail(order: any) {
       <tr>
         <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${item.name}</td>
         <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">x${item.quantity}</td>
-        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">$${(item.price * item.quantity).toLocaleString()}</td>
+        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">$${(item.price * item.quantity).toLocaleString('es-AR')}</td>
       </tr>
     `)
     .join('');
@@ -161,12 +161,12 @@ export function buildOrderConfirmationEmail(order: any) {
           <div class="summary">
             <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
               <span>Subtotal:</span>
-              <span>$${order.items.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0).toLocaleString()}</span>
+              <span>$${order.items.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0).toLocaleString('es-AR')}</span>
             </div>
             <div style="border-bottom: 1px solid #d1d5db; padding-bottom: 8px; margin-bottom: 8px;"></div>
             <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; color: #ec4899;">
               <span>Total:</span>
-              <span>$${order.totalAmount.toLocaleString()}</span>
+              <span>$${order.totalAmount.toLocaleString('es-AR')}</span>
             </div>
           </div>
 
@@ -188,7 +188,7 @@ export function buildOrderConfirmationEmail(order: any) {
     </body>
     </html>
   `;
-  const text = `¡Gracias por tu compra!\n\nPedido #${order._id}\n${order.items.map((i: any) => `${i.name} x${i.quantity} - $${(i.price * i.quantity).toLocaleString()}`).join('\n')}\n\nTotal: $${order.totalAmount.toLocaleString()}\nEstado: ${order.orderStatus}`;
+  const text = `¡Gracias por tu compra!\n\nPedido #${order._id}\n${order.items.map((i: any) => `${i.name} x${i.quantity} - $${(i.price * i.quantity).toLocaleString('es-AR')}`).join('\n')}\n\nTotal: $${order.totalAmount.toLocaleString('es-AR')}\nEstado: ${order.orderStatus}`;
   return { subject, html, text };
 }
 
@@ -199,7 +199,7 @@ export function buildOrderAdminEmail(order: any) {
       <tr>
         <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${item.name}</td>
         <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">x${item.quantity}</td>
-        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">$${(item.price * item.quantity).toLocaleString()}</td>
+        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">$${(item.price * item.quantity).toLocaleString('es-AR')}</td>
       </tr>
     `)
     .join('');
@@ -260,12 +260,12 @@ export function buildOrderAdminEmail(order: any) {
           <div style="background: #f3f4f6; padding: 20px; border-radius: 6px; margin: 24px 0;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
               <span>Subtotal:</span>
-              <span>$${order.items.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0).toLocaleString()}</span>
+              <span>$${order.items.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0).toLocaleString('es-AR')}</span>
             </div>
             <div style="border-bottom: 1px solid #d1d5db; padding-bottom: 8px; margin-bottom: 8px;"></div>
             <div style="display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; color: #dc2626;">
               <span>Total:</span>
-              <span>$${order.totalAmount.toLocaleString()}</span>
+              <span>$${order.totalAmount.toLocaleString('es-AR')}</span>
             </div>
           </div>
 
@@ -288,6 +288,6 @@ export function buildOrderAdminEmail(order: any) {
     </body>
     </html>
   `;
-  const text = `NUEVA ORDEN RECIBIDA\n\nPedido: #${order._id}\nCliente: ${order.user?.firstName || ''} ${order.user?.lastName || ''} (${order.user?.email || 'sin email'})\n\n${order.items.map((i: any) => `${i.name} x${i.quantity} - $${(i.price * i.quantity).toLocaleString()}`).join('\n')}\n\nTotal: $${order.totalAmount.toLocaleString()}\nEstado: ${order.orderStatus}`;
+  const text = `NUEVA ORDEN RECIBIDA\n\nPedido: #${order._id}\nCliente: ${order.user?.firstName || ''} ${order.user?.lastName || ''} (${order.user?.email || 'sin email'})\n\n${order.items.map((i: any) => `${i.name} x${i.quantity} - $${(i.price * i.quantity).toLocaleString('es-AR')}`).join('\n')}\n\nTotal: $${order.totalAmount.toLocaleString('es-AR')}\nEstado: ${order.orderStatus}`;
   return { subject, html, text };
 }
