@@ -79,29 +79,29 @@ export default function CategoriesAdmin() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">Gestión de Categorías</h2>
+      <div className="flex justify-between items-center gap-3 mb-3 md:mb-6">
+        <h2 className="text-lg md:text-2xl font-bold"><span className="max-md:hidden">Gestión de </span>Categorías</h2>
         <button
           onClick={() => {
             resetForm();
             setShowModal(true);
           }}
-          className="btn btn-primary"
+          className="btn btn-primary max-md:!px-4 max-md:!py-2 max-md:text-sm whitespace-nowrap"
         >
-          + Nueva Categoría
+          + Nueva<span className="max-md:hidden"> Categoría</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-4">
         {categories.map((category) => (
-          <div key={category._id} className="bg-gray-900 rounded-lg p-4">
+          <div key={category._id} className="bg-gray-900 rounded-lg p-3 md:p-4">
             <h3 className="font-semibold mb-2">{category.name}</h3>
-            <p className="text-sm text-gray-400 mb-4 line-clamp-2">{category.description || 'Sin descripción'}</p>
+            <p className="text-sm text-gray-400 mb-3 md:mb-4 line-clamp-2">{category.description || 'Sin descripción'}</p>
             <div className="flex gap-2">
-              <button onClick={() => handleEdit(category)} className="btn bg-dark-light hover:bg-gray-700 border border-gray-600 flex-1 text-sm">
+              <button onClick={() => handleEdit(category)} className="btn bg-dark-light hover:bg-gray-700 border border-gray-600 flex-1 text-sm max-md:!py-2">
                 Editar
               </button>
-              <button onClick={() => handleDelete(category._id)} className="btn bg-red-900 hover:bg-red-800 flex-1 text-sm">
+              <button onClick={() => handleDelete(category._id)} className="btn bg-red-900 hover:bg-red-800 flex-1 text-sm max-md:!py-2">
                 Eliminar
               </button>
             </div>

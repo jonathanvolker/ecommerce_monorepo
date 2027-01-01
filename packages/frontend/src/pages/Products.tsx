@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiClient } from '@/lib/axios';
 import { cacheService } from '@/lib/cache';
+import { useCategories } from '@/hooks/useCategories';
+import { SettingsIcon, SortIcon } from '@/components/Icons';
 import toast from 'react-hot-toast';
-import type { IProduct, ICategory } from '@sexshop/shared';
+import type { IProduct } from '@sexshop/shared';
 
 interface ProductsResponse {
   products: IProduct[];
@@ -15,39 +17,20 @@ interface ProductsResponse {
   };
 }
 
-// Hook para debounce
-function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState<T>(value);
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-
-    return () => {
-      clearTimeout(handler);
-    };
-  }, [value, delay]);
-
-  return debouncedValue;
-}
-
 export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState<IProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
-  const [categories, setCategories] = useState<ICategory[]>([]);
-  const [showFilters, setShowFilters] = useState(false);
-  
-  // Estados locales para los filtros (sin aplicar hasta hacer clic en "Aplicar")
-  const [localSearch, setLocalSearch] = useState('');
-  const [localMinPrice, setLocalMinPrice] = useState('');
-  const [localMaxPrice, setLocalMaxPrice] = useState('');
-  const [localCategory, setLocalCategory] = useState('');
-  const [localSortBy, setLocalSortBy] = useState('');
-  const [localIsOnSale, setLocalIsOnSale] = useState(false);
-  const [localIsFeatured, setLocalIsFeatured] = useState(false);
+  // Panel abierto en celular desde la barra Ordenar / Categorías
+  const [openPanel, setOpenPanel] = useState<'sort' | 'filters' | null>(null);
+  const categories = useCategories();
+  // Solo los precios necesitan estado local: se aplican al terminar de escribir
+  const [priceMin, setPriceMin] = useState('');
+  const [priceMax, setPriceMax] = useState('');
+  const priceTimer = useRef<number>();
+  // Descarta respuestas viejas si se cambian filtros rápido
+  const lastRequest = useRef(0);
   
   // Leer filtros aplicados desde URL
   const search = searchParams.get('search') || '';
@@ -58,51 +41,20 @@ export default function Products() {
   const sortBy = searchParams.get('sortBy') || '';
   const isOnSale = searchParams.get('isOnSale') === 'true';
   const isFeatured = searchParams.get('isFeatured') === 'true';
-  const activeFiltersCount = [search, minPrice, maxPrice, category, sortBy, isOnSale ? 'onSale' : '', isFeatured ? 'featured' : ''].filter((v) => !!v).length;
 
-  // Sincronizar estados locales con URL al montar
   useEffect(() => {
-    setLocalSearch(search);
-    setLocalMinPrice(minPrice);
-    setLocalMaxPrice(maxPrice);
-    setLocalCategory(category);
-    setLocalSortBy(sortBy);
-    setLocalIsOnSale(isOnSale);
-    setLocalIsFeatured(isFeatured);
-  }, []);
+    setPriceMin(minPrice);
+    setPriceMax(maxPrice);
+  }, [minPrice, maxPrice]);
 
-  // Función para aplicar filtros
-  const applyFilters = () => {
-    const newParams = new URLSearchParams();
-    if (localSearch) newParams.set('search', localSearch);
-    if (localMinPrice) newParams.set('minPrice', localMinPrice);
-    if (localMaxPrice) newParams.set('maxPrice', localMaxPrice);
-    if (localSortBy) newParams.set('sortBy', localSortBy);
-    if (localCategory) newParams.set('category', localCategory);
-    if (localIsOnSale) newParams.set('isOnSale', 'true');
-    if (localIsFeatured) newParams.set('isFeatured', 'true');
-    newParams.set('page', '1'); // Reset a página 1
-    
-    setSearchParams(newParams, { replace: true });
-    setShowFilters(false); // Cerrar filtros en mobile
-  };
+  useEffect(() => () => window.clearTimeout(priceTimer.current), []);
 
-  // Función para limpiar filtros
-  const clearFilters = () => {
-    setLocalSearch('');
-    setLocalMinPrice('');
-    setLocalMaxPrice('');
-    setLocalSortBy('');
-    setLocalCategory('');
-    setLocalIsOnSale(false);
-    setLocalIsFeatured(false);
-    setSearchParams(new URLSearchParams(), { replace: true });
-  };
-
-  // Función helper para actualizar parámetros (para paginación)
+  // Cada cambio se aplica en la URL y vuelve a la página 1
   const updateParams = (updates: Record<string, string | number>) => {
-    const newParams = new URLSearchParams(searchParams);
-    
+    // Se parte de la URL actual para no pisar filtros aplicados mientras se escribía
+    const newParams = new URLSearchParams(window.location.search);
+    newParams.delete('page');
+
     Object.entries(updates).forEach(([key, value]) => {
       if (value) {
         newParams.set(key, value.toString());
@@ -110,40 +62,67 @@ export default function Products() {
         newParams.delete(key);
       }
     });
-    
+
     setSearchParams(newParams, { replace: true });
   };
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
+  const changePrice = (min: string, max: string) => {
+    setPriceMin(min);
+    setPriceMax(max);
+    window.clearTimeout(priceTimer.current);
+    priceTimer.current = window.setTimeout(
+      () => updateParams({ minPrice: min, maxPrice: max }),
+      700
+    );
+  };
+
+  const selectCategory = (name: string) => {
+    updateParams({ category: name });
+    setOpenPanel(null); // En celular, mostrar enseguida los productos
+  };
+
+  const clearFilters = () => {
+    window.clearTimeout(priceTimer.current);
+    setPriceMin('');
+    setPriceMax('');
+    // La búsqueda no es un filtro: se mantiene
+    setSearchParams(search ? { search } : {}, { replace: true });
+  };
+
+  const sortLabels: Record<string, string> = {
+    price_asc: 'Menor precio',
+    price_desc: 'Mayor precio',
+  };
+
+  const appliedFilters = [
+    { key: 'category', label: category },
+    { key: 'isOnSale', label: isOnSale && 'Ofertas' },
+    { key: 'isFeatured', label: isFeatured && 'Destacados' },
+    { key: 'minPrice', label: minPrice && `Desde $${Number(minPrice).toLocaleString('es-AR')}` },
+    { key: 'maxPrice', label: maxPrice && `Hasta $${Number(maxPrice).toLocaleString('es-AR')}` },
+    { key: 'sortBy', label: sortLabels[sortBy] },
+  ].filter((filter) => !!filter.label);
+
+  const filterCount = appliedFilters.filter((f) => f.key !== 'sortBy').length;
+
+  const selectSort = (value: string) => {
+    updateParams({ sortBy: value });
+    setOpenPanel(null);
+  };
+
+  const chipClass = (active: boolean) =>
+    `px-3 py-1.5 rounded-full border text-xs md:text-sm font-medium transition-colors ${
+      active
+        ? 'bg-primary border-primary text-white'
+        : 'bg-dark-light border-gray-700 text-gray-300 hover:border-primary'
+    }`;
 
   useEffect(() => {
     fetchProducts();
   }, [search, minPrice, maxPrice, category, sortBy, page, isOnSale, isFeatured]);
 
-  const fetchCategories = async () => {
-    try {
-      // Intentar obtener del cache primero
-      const cached = cacheService.get<ICategory[]>('categories');
-      if (cached) {
-        setCategories(cached);
-        return;
-      }
-      
-      // Usar el nuevo endpoint optimizado
-      const response = await apiClient.get('/categories/list');
-      const data = response.data?.data || [];
-      
-      setCategories(data);
-      // Cachear por 10 minutos
-      cacheService.set('categories', data, 600000);
-    } catch (error: unknown) {
-      console.error('Error al cargar categorías');
-    }
-  };
-
   const fetchProducts = async (forceRefresh = false) => {
+    const requestId = ++lastRequest.current;
     const params = new URLSearchParams();
     if (search) params.append('search', search);
     if (minPrice) params.append('minPrice', minPrice);
@@ -170,6 +149,7 @@ export default function Products() {
     try {
       setLoading(true);
       const response = await apiClient.get(`/products?${params.toString()}`);
+      if (requestId !== lastRequest.current) return;
       const data = response.data?.data || response.data;
       const products = data?.items || data?.products || [];
       const totalPagesFromApi = data?.totalPages || 1;
@@ -177,140 +157,163 @@ export default function Products() {
       setTotalPages(totalPagesFromApi);
       cacheService.set(cacheKey, { items: products, totalPages: totalPagesFromApi }, 5 * 60 * 1000);
     } catch (error: unknown) {
-      toast.error('Error al cargar productos');
+      if (requestId === lastRequest.current) toast.error('Error al cargar productos');
     } finally {
-      setLoading(false);
+      if (requestId === lastRequest.current) setLoading(false);
     }
   };
 
   return (
     <div>
       <h1 className="text-xl md:text-4xl font-bold mb-4 md:mb-8">
-        <span className="text-primary">Catálogo</span> de Productos
+        {search ? (
+          <span className="break-words">
+            Resultados para <span className="text-primary">"{search}"</span>
+          </span>
+        ) : (
+          <>
+            <span className="text-primary">Catálogo</span> de Productos
+          </>
+        )}
       </h1>
 
-      {/* Botón para mostrar filtros en mobile */}
-      <button
-        onClick={() => setShowFilters(!showFilters)}
-        className="md:hidden w-full bg-primary hover:bg-primary-dark text-white py-2.5 rounded-lg mb-3 flex items-center justify-center gap-2 font-medium transition-all active:scale-95"
-      >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-        </svg>
-        <span className="text-sm">{showFilters ? 'Ocultar Filtros' : 'Mostrar Filtros'}</span>
-        {activeFiltersCount > 0 && (
-          <span className="bg-primary/20 text-primary px-2 py-0.5 rounded-full text-xs font-semibold">
-            {activeFiltersCount}
-          </span>
-        )}
-      </button>
+      {/* Barra Categorías / Ordenar en celular */}
+      <div className="md:hidden grid grid-cols-2 divide-x divide-gray-700 border-y border-gray-800 bg-dark-lighter -mx-4 mb-3">
+        <button
+          type="button"
+          onClick={() => setOpenPanel(openPanel === 'filters' ? null : 'filters')}
+          aria-expanded={openPanel === 'filters'}
+          className="flex items-center justify-center gap-2 py-3 text-sm font-medium text-primary"
+        >
+          <SettingsIcon className="w-4 h-4" />
+          Categorías
+          {filterCount > 0 && (
+            <span className="bg-primary text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
+              {filterCount}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpenPanel(openPanel === 'sort' ? null : 'sort')}
+          aria-expanded={openPanel === 'sort'}
+          className="flex items-center justify-center gap-2 py-3 text-sm font-medium text-primary"
+        >
+          <SortIcon className="w-4 h-4" />
+          Ordenar
+        </button>
+      </div>
 
-      {/* Filtros */}
-      <div className={`bg-dark-lighter p-3 md:p-6 rounded-lg mb-4 md:mb-8 border border-gray-800 ${showFilters ? 'block' : 'hidden md:block'}`}>
-        <div className="flex justify-between items-center mb-3 md:mb-4">
-          <span className="text-xs md:text-sm text-gray-400">Filtros aplicados: {activeFiltersCount}</span>
+      {openPanel === 'sort' && (
+        <div className="md:hidden bg-dark-lighter border border-gray-800 rounded-lg mb-3 divide-y divide-gray-800">
+          {[['', 'Sin ordenar'], ['price_asc', 'Precio: menor a mayor'], ['price_desc', 'Precio: mayor a menor']].map(
+            ([value, label]) => (
+              <button
+                type="button"
+                key={label}
+                onClick={() => selectSort(value)}
+                aria-pressed={sortBy === value}
+                className={`w-full text-left px-4 py-3 text-sm ${sortBy === value ? 'text-primary font-semibold' : 'text-gray-300'}`}
+              >
+                {label}
+              </button>
+            )
+          )}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
-          <div className="col-span-2 md:col-span-1">
-            <label className="block text-xs md:text-sm font-medium mb-1 md:mb-2">Categoría</label>
-            <select
-              className="input w-full text-xs md:text-sm"
-              value={localCategory}
-              onChange={(e) => setLocalCategory(e.target.value)}
+      )}
+
+      {/* Filtros: se aplican al tocarlos */}
+      <div className={`bg-dark-lighter p-3 md:p-6 rounded-lg mb-3 md:mb-4 border border-gray-800 space-y-4 ${openPanel === 'filters' ? 'block' : 'hidden md:block'}`}>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => selectCategory('')} className={chipClass(!category)}>
+            Todas
+          </button>
+          {categories.map((cat) => (
+            <button
+              type="button"
+              key={cat._id}
+              onClick={() => selectCategory(category === cat.name ? '' : cat.name)}
+              aria-pressed={category === cat.name}
+              className={chipClass(category === cat.name)}
             >
-              <option value="">Todas las categorías</option>
-              {categories.map((cat) => (
-                <option key={cat._id} value={cat.name}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="col-span-2 md:col-span-1">
-            <label className="block text-xs md:text-sm font-medium mb-1 md:mb-2">Ordenar por</label>
-            <select
-              className="input w-full text-xs md:text-sm"
-              value={localSortBy}
-              onChange={(e) => setLocalSortBy(e.target.value)}
-            >
-              <option value="">Sin ordenar</option>
-              <option value="price_asc">Precio: menor a mayor</option>
-              <option value="price_desc">Precio: mayor a menor</option>
-            </select>
-          </div>
-          <div className="col-span-2 md:col-span-1">
-            <label className="block text-xs md:text-sm font-medium mb-1 md:mb-2">Buscar</label>
-            <input
-              type="text"
-              className="input w-full text-xs md:text-sm"
-              placeholder="Buscar productos..."
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-            />
-          </div>
-          {/* Precios en paralelo */}
-          <div className="col-span-2 md:col-span-2 grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-xs md:text-sm font-medium mb-1 md:mb-2">Precio Mín</label>
-              <input
-                type="number"
-                className="input w-full text-xs md:text-sm"
-                placeholder="$0"
-                value={localMinPrice}
-                onChange={(e) => setLocalMinPrice(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="block text-xs md:text-sm font-medium mb-1 md:mb-2">Precio Máx</label>
-              <input
-                type="number"
-                className="input w-full text-xs md:text-sm"
-                placeholder="$999999"
-                value={localMaxPrice}
-                onChange={(e) => setLocalMaxPrice(e.target.value)}
-              />
-            </div>
-          </div>
+              {cat.name}
+            </button>
+          ))}
         </div>
 
-        {/* Filtros rápidos: Ofertas y Destacados */}
-        <div className="mt-4 flex gap-3 flex-wrap">
-          <label className="flex items-center gap-2 px-3 py-2 bg-dark-light rounded-lg cursor-pointer hover:bg-dark-lighter transition-all border border-gray-700 text-xs md:text-sm">
-            <input
-              type="checkbox"
-              checked={localIsOnSale}
-              onChange={(e) => setLocalIsOnSale(e.target.checked)}
-              className="w-4 h-4"
-            />
-            <span className="font-medium">🔴 Ofertas</span>
-          </label>
-          <label className="flex items-center gap-2 px-3 py-2 bg-dark-light rounded-lg cursor-pointer hover:bg-dark-lighter transition-all border border-gray-700 text-xs md:text-sm">
-            <input
-              type="checkbox"
-              checked={localIsFeatured}
-              onChange={(e) => setLocalIsFeatured(e.target.checked)}
-              className="w-4 h-4"
-            />
-            <span className="font-medium">⭐ Destacados</span>
-          </label>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => updateParams({ isOnSale: isOnSale ? '' : 'true' })}
+            aria-pressed={isOnSale}
+            className={chipClass(isOnSale)}
+          >
+            Ofertas
+          </button>
+          <button
+            type="button"
+            onClick={() => updateParams({ isFeatured: isFeatured ? '' : 'true' })}
+            aria-pressed={isFeatured}
+            className={chipClass(isFeatured)}
+          >
+            Destacados
+          </button>
         </div>
-        
-        {/* Botones de acción */}
-        <div className="flex gap-2 mt-4 justify-end md:static sticky bottom-0 left-0 right-0 bg-dark-lighter pb-2 md:pb-0 z-10">
-          <button
-            onClick={clearFilters}
-            className="flex-1 md:flex-none px-4 md:px-6 bg-dark-light text-gray-300 py-2 md:py-2.5 rounded-lg hover:bg-dark-lighter transition-all font-medium text-xs md:text-sm border border-gray-700 hover:border-gray-600 active:scale-[0.98]"
+
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4 md:max-w-2xl">
+          <select
+            className="input hidden md:block text-base md:text-sm"
+            aria-label="Ordenar por"
+            value={sortBy}
+            onChange={(e) => updateParams({ sortBy: e.target.value })}
           >
-            Limpiar
-          </button>
-          <button
-            onClick={applyFilters}
-            className="flex-1 md:flex-none px-6 md:px-8 bg-primary hover:bg-primary-dark text-white py-2 md:py-2.5 rounded-lg transition-all font-medium text-xs md:text-sm active:scale-[0.98]"
-          >
-            Aplicar Filtros
-          </button>
+            <option value="">Sin ordenar</option>
+            <option value="price_asc">Precio: menor a mayor</option>
+            <option value="price_desc">Precio: mayor a menor</option>
+          </select>
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            className="input text-base md:text-sm"
+            aria-label="Precio mínimo"
+            placeholder="Precio mín."
+            value={priceMin}
+            onChange={(e) => changePrice(e.target.value, priceMax)}
+          />
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            className="input text-base md:text-sm"
+            aria-label="Precio máximo"
+            placeholder="Precio máx."
+            value={priceMax}
+            onChange={(e) => changePrice(priceMin, e.target.value)}
+          />
         </div>
       </div>
+
+      {/* Filtros aplicados */}
+      {appliedFilters.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-3 md:mb-6">
+          {appliedFilters.map((filter) => (
+            <button
+              type="button"
+              key={filter.key}
+              onClick={() => updateParams({ [filter.key]: '' })}
+              aria-label={`Quitar filtro ${filter.label}`}
+              className="flex items-center gap-2 pl-3 pr-2.5 py-1.5 rounded-full bg-dark-light text-gray-200 text-xs md:text-sm hover:bg-gray-700 transition-colors"
+            >
+              {filter.label}
+              <span aria-hidden="true" className="text-primary text-base leading-none">×</span>
+            </button>
+          ))}
+          <button type="button" onClick={clearFilters} className="text-xs md:text-sm text-primary font-medium px-1">
+            Limpiar todo
+          </button>
+        </div>
+      )}
 
       {/* Carrusel de productos */}
       {loading ? (
@@ -364,7 +367,7 @@ export default function Products() {
                 </div>
                 <div className="p-2 md:p-4 flex flex-col">
                   <h3 className="font-semibold mb-1 md:mb-2 line-clamp-2 text-xs md:text-base min-h-[2rem] md:min-h-[3rem]">{product.name}</h3>
-                  <p className="text-primary font-bold text-sm md:text-xl mt-auto">${product.price?.toLocaleString() || '0'}</p>
+                  <p className="text-primary font-bold text-sm md:text-xl mt-auto">${product.price?.toLocaleString('es-AR') || '0'}</p>
                   {product.stock > 0 && product.stock <= 5 && (
                     <span className="inline-block mt-1 text-[10px] md:text-xs font-semibold text-yellow-400 border border-yellow-500/40 bg-yellow-500/10 px-1.5 py-0.5 rounded-full w-fit">¡Últimas!</span>
                   )}
@@ -414,7 +417,7 @@ export default function Products() {
                   </div>
                   <div className="p-2 md:p-4 flex flex-col">
                     <h3 className="font-semibold mb-1 md:mb-2 line-clamp-2 text-xs md:text-base min-h-[2rem] md:min-h-[3rem]">{product.name}</h3>
-                    <p className="text-primary font-bold text-sm md:text-xl mt-auto">${product.price?.toLocaleString() || '0'}</p>
+                    <p className="text-primary font-bold text-sm md:text-xl mt-auto">${product.price?.toLocaleString('es-AR') || '0'}</p>
                     {product.stock > 0 && product.stock <= 5 && (
                       <span className="inline-block mt-1 text-[10px] md:text-xs font-semibold text-yellow-400 border border-yellow-500/40 bg-yellow-500/10 px-1.5 py-0.5 rounded-full w-fit">¡Últimas!</span>
                     )}

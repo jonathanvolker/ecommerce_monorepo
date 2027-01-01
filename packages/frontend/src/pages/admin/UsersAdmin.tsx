@@ -144,12 +144,12 @@ export default function UsersAdmin() {
 
   return (
     <div>
-      <h2 className="text-xl md:text-2xl font-bold mb-6">Gestión de Usuarios</h2>
+      <h2 className="text-lg md:text-2xl font-bold mb-3 md:mb-6"><span className="max-md:hidden">Gestión de </span>Usuarios</h2>
 
       {/* Filtros - Colapsable en mobile */}
-      <div className="bg-gray-900 rounded-lg p-3 md:p-4 mb-6">
-        <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-3 md:gap-4">
-          <div>
+      <div className="bg-gray-900 rounded-lg p-3 md:p-4 mb-3 md:mb-6">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4">
+          <div className="col-span-2 md:col-span-1">
             <label className="block text-xs md:text-sm font-medium mb-2">Buscar</label>
             <input
               type="text"

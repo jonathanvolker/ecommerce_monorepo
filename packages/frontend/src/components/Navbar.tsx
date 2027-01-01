@@ -1,274 +1,146 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { useAuthStore } from '@/store/authStore';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
-import { apiClient } from '@/lib/axios';
-import { cacheService } from '@/lib/cache';
-import toast from 'react-hot-toast';
-import type { IStoreConfig } from '@sexshop/shared';
+import Logo from './Logo';
+import { hidesSearch } from '@/hooks/useActiveSection';
+import { CartIcon, SearchIcon } from './Icons';
 
-export default function Navbar() {
+interface NavbarProps {
+  /** Muestra el carrito arriba cuando la barra inferior está oculta */
+  showCart?: boolean;
+}
+
+/** Barra superior: en celular, logo y buscador en una sola línea. */
+export default function Navbar({ showCart = false }: NavbarProps) {
   const navigate = useNavigate();
-  const user = useAuthStore((state) => state.user);
-  const logoutAction = useAuthStore((state) => state.logout);
-  const items = useCartStore((state) => state.items);
-  const cartCount = items.length;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [storeConfig, setStoreConfig] = useState<IStoreConfig | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [scrolled, setScrolled] = useState(false);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const { pathname, search } = useLocation();
+  const cartCount = useCartStore((state) => state.items.length);
+  const [query, setQuery] = useState('');
+  const [hidden, setHidden] = useState(false);
+  const lastScrollY = useRef(0);
+  const noSearch = hidesSearch(pathname);
+  const typingTimer = useRef<number>();
 
+  // El buscador refleja la búsqueda activa del catálogo
   useEffect(() => {
-    fetchStoreConfig();
-  }, []);
+    window.clearTimeout(typingTimer.current); // si se cambió de página, no volver al catálogo
+    const applied = pathname === '/products' ? new URLSearchParams(search).get('search') || '' : '';
+    // No pisar lo que se está escribiendo (p. ej. un espacio al final)
+    setQuery((current) => (current.trim() === applied ? current : applied));
+    setHidden(false);
+  }, [pathname, search]);
 
+  useEffect(() => () => window.clearTimeout(typingTimer.current), []);
+
+  // En celular se esconde al bajar y reaparece al subir
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      
-      // Solo ocultar en móvil (ancho < 768px)
-      if (window.innerWidth < 768) {
-        if (currentScrollY > lastScrollY && currentScrollY > 50) {
-          // Scrolling down
-          setScrolled(true);
-        } else if (currentScrollY < lastScrollY) {
-          // Scrolling up
-          setScrolled(false);
-        }
-      } else {
-        setScrolled(false);
+      if (window.innerWidth >= 1024 || currentScrollY < 50) {
+        setHidden(false);
+      } else if (currentScrollY !== lastScrollY.current) {
+        setHidden(currentScrollY > lastScrollY.current);
       }
-      
-      setLastScrollY(currentScrollY);
+      lastScrollY.current = currentScrollY;
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
-  const fetchStoreConfig = async (forceRefresh = false) => {
-    const useCache = !forceRefresh;
-    const cachedConfig = useCache ? cacheService.get<IStoreConfig>('store-config') : null;
+  // Lleva al catálogo con la búsqueda. Una búsqueda nueva arranca sin filtros
+  const applySearch = (value: string) => {
+    window.clearTimeout(typingTimer.current);
+    const onCatalog = window.location.pathname === '/products';
+    const current = new URLSearchParams(onCatalog ? window.location.search : '');
+    const text = value.trim();
+    if (onCatalog && text === (current.get('search') || '')) return;
 
-    if (cachedConfig) {
-      setStoreConfig(cachedConfig);
-      return;
+    // Al borrar el texto, en cambio, los filtros se mantienen
+    const params = text ? new URLSearchParams({ search: text }) : current;
+    if (!text) {
+      params.delete('search');
+      params.delete('page');
     }
-
-    try {
-      const response = await apiClient.get<{ success: boolean; data: IStoreConfig }>('/store-config');
-      const config = (response.data?.data || response.data) as IStoreConfig;
-      setStoreConfig(config);
-      cacheService.set('store-config', config, 10 * 60 * 1000);
-    } catch (error) {
-      console.error('Error al cargar configuración');
-    }
+    const paramsText = params.toString();
+    navigate(paramsText ? `/products?${paramsText}` : '/products', { replace: onCatalog });
   };
 
-  const handleLogout = async () => {
-    try {
-      await apiClient.post('/auth/logout');
-      logoutAction();
-      toast.success('Sesión cerrada');
-      navigate('/');
-      setMenuOpen(false);
-    } catch (error) {
-      logoutAction();
-      navigate('/');
-    }
+  // Busca solo mientras se escribe, tras una pausa corta
+  const handleChange = (value: string) => {
+    setQuery(value);
+    window.clearTimeout(typingTimer.current);
+    if (!value.trim() && pathname !== '/products') return;
+    typingTimer.current = window.setTimeout(() => applySearch(value), 400);
   };
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = (e: FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/products?search=${encodeURIComponent(searchQuery)}`);
-      setSearchQuery('');
-      setMenuOpen(false);
-    }
+    applySearch(query);
+    (document.activeElement as HTMLElement | null)?.blur(); // cierra el teclado del celular
   };
 
   return (
-    <nav className={`bg-dark-lighter text-white border-b border-gray-800 fixed top-0 left-0 right-0 z-30 transition-transform duration-300 ${scrolled ? '-translate-y-full' : 'translate-y-0'}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 gap-4">
-          {/* Logo */}
-          <Link to="/" className="flex-shrink-0 flex items-center translate-y-2 -my-4" onClick={() => setMenuOpen(false)}>
-            <img 
-              src="/sexysecret.png" 
-              alt="SexySecret" 
-              className="h-28 md:h-32 w-auto object-contain"
-            />
+    <header
+      className={clsx(
+        'fixed top-0 left-0 lg:left-64 right-0 z-30 bg-dark-lighter border-b border-gray-800 transition-transform duration-300 focus-within:translate-y-0',
+        hidden ? '-translate-y-full' : 'translate-y-0',
+        noSearch && 'lg:hidden'
+      )}
+    >
+      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-3 flex items-center gap-3 lg:block">
+        <div className={clsx('flex lg:hidden items-center justify-between', noSearch ? 'flex-1' : 'shrink-0')}>
+          <Link to="/">
+            <Logo height={40} />
           </Link>
-
-          {/* Search Bar - Desktop & Mobile */}
-          <form onSubmit={handleSearch} className="flex max-w-xs md:max-w-sm">
-            <div className="w-full relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar"
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1 md:py-2 text-xs md:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-              />
-              <button
-                type="submit"
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-primary transition-colors"
-                aria-label="Buscar"
-              >
-                🔍
-              </button>
-            </div>
-          </form>
-
-          {/* Navigation - Desktop */}
-          <div className="hidden md:flex items-center space-x-8 flex-shrink-0">
-            <Link to="/" className="hover:text-primary transition-colors">
-              Inicio
-            </Link>
-            <Link to="/products" className="hover:text-primary transition-colors">
-              Productos
-            </Link>
-          </div>
-
-          {/* Actions - Desktop & Mobile */}
-          <div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
-            {/* Cart */}
-            <Link
-              to="/cart"
-              className="relative hover:text-primary transition-colors text-xl md:text-2xl"
-              onClick={() => setMenuOpen(false)}
-            >
-              🛒
+          {showCart && (
+            <Link to="/cart" aria-label="Ver carrito" className="relative p-1">
+              <CartIcon className="w-6 h-6" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 md:-top-2 md:-right-2 bg-primary text-white text-xs rounded-full h-4 w-4 md:h-5 md:w-5 flex items-center justify-center font-semibold">
+                <span className="absolute -top-1 -right-1.5 bg-primary text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
             </Link>
-
-            {/* Desktop user menu */}
-            <div className="hidden md:flex items-center gap-4">
-              {user ? (
-                <>
-                  <Link
-                    to="/profile"
-                    className="bg-gray-800 hover:bg-gray-700 transition-colors px-3 py-1 rounded text-sm font-semibold"
-                    title={user.email}
-                  >
-                    👤 {user.firstName}
-                  </Link>
-                  {user.isAdmin && (
-                    <Link
-                      to="/admin"
-                      className="bg-primary hover:bg-primary/80 transition-colors px-3 py-1 rounded text-sm font-semibold"
-                    >
-                      ⚙️ Admin
-                    </Link>
-                  )}
-                  <button
-                    onClick={handleLogout}
-                    className="bg-red-900 hover:bg-red-800 transition-colors px-3 py-1 rounded text-sm font-semibold"
-                  >
-                    🚪 Salir
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className="bg-gray-800 hover:bg-gray-700 transition-colors px-3 py-1 rounded text-sm font-semibold">
-                    Ingresar
-                  </Link>
-                  <Link to="/register" className="bg-primary hover:bg-primary/80 transition-colors px-3 py-1 rounded text-sm font-semibold">
-                    Registrarse
-                  </Link>
-                </>
-              )}
-            </div>
-
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setMenuOpen(!menuOpen)}
-              className="md:hidden p-1 hover:text-primary transition-colors"
-              aria-label="Menu"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {menuOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
-            </button>
-          </div>
+          )}
         </div>
 
-        {/* Mobile menu */}
-        {menuOpen && (
-          <div className="md:hidden border-t border-gray-800 py-3 space-y-3">
-            <Link
-              to="/"
-              className="block py-2 hover:text-primary transition-colors"
-              onClick={() => setMenuOpen(false)}
+        {!noSearch && (
+          <form onSubmit={handleSearch} role="search" className="relative flex-1 min-w-0">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => handleChange(e.target.value)}
+              placeholder={window.innerWidth >= 1024 ? 'Buscar productos...' : 'Buscar...'}
+              aria-label="Buscar productos"
+              className="block w-full h-10 lg:h-11 pl-3 lg:pl-4 pr-[4.25rem] lg:pr-20 bg-dark-light border border-gray-700 rounded-lg lg:rounded-xl text-base lg:text-sm text-white placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  if (pathname === '/products') applySearch('');
+                  else window.clearTimeout(typingTimer.current);
+                }}
+                aria-label="Borrar búsqueda"
+                className="absolute right-9 lg:right-11 top-0 h-10 w-8 lg:h-11 flex items-center justify-center text-xl text-gray-400 hover:text-white"
+              >
+                ×
+              </button>
+            )}
+            <button
+              type="submit"
+              aria-label="Buscar"
+              className="absolute right-0 top-0 h-10 w-10 lg:h-11 lg:w-11 flex items-center justify-center text-gray-400 hover:text-primary transition-colors"
             >
-              Inicio
-            </Link>
-            <Link
-              to="/products"
-              className="block py-2 hover:text-primary transition-colors"
-              onClick={() => setMenuOpen(false)}
-            >
-              Productos
-            </Link>
-            
-            <div className="border-t border-gray-800 pt-2 mt-2 space-y-2">
-              {user ? (
-                <>
-                  <Link
-                    to="/profile"
-                    className="block bg-gray-800 hover:bg-gray-700 transition-colors px-3 py-2 rounded font-semibold"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    👤 {user.firstName}
-                    <span className="block text-xs text-gray-400 font-normal">{user.email}</span>
-                  </Link>
-                  {user.isAdmin && (
-                    <Link
-                      to="/admin"
-                      className="block bg-primary hover:bg-primary/80 transition-colors px-3 py-2 rounded font-semibold"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      ⚙️ Panel Admin
-                    </Link>
-                  )}
-                  <button
-                    onClick={handleLogout}
-                    className="block w-full text-left bg-red-900 hover:bg-red-800 transition-colors px-3 py-2 rounded font-semibold"
-                  >
-                    🚪 Cerrar Sesión
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className="block bg-gray-800 hover:bg-gray-700 transition-colors px-3 py-2 rounded font-semibold"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    🔐 Ingresar
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="block bg-primary hover:bg-primary/80 transition-colors px-3 py-2 rounded font-semibold"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    ✨ Registrarse
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
+              <SearchIcon />
+            </button>
+          </form>
         )}
       </div>
-    </nav>
+    </header>
   );
 }

@@ -13,9 +13,12 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  // En celular la descripción arranca recortada
+  const [expanded, setExpanded] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
 
   useEffect(() => {
+    setExpanded(false);
     fetchProduct();
   }, [id]);
 
@@ -70,6 +73,9 @@ export default function ProductDetail() {
     return null;
   }
 
+  const description = product.description || '';
+  const isLong = description.split('\n').length > 4 || description.length > 160;
+
   return (
     <div>
       {/* Botón volver */}
@@ -87,7 +93,7 @@ export default function ProductDetail() {
       {/* Galería de imágenes */}
       <div>
         <div className="bg-dark-lighter rounded-lg overflow-hidden mb-2 md:mb-4 border border-gray-800">
-          <div className="aspect-square max-h-[45vh] md:max-h-[60vh] mx-auto">
+          <div className="aspect-square max-h-[32vh] md:max-h-[60vh] mx-auto">
           {product.images.length > 0 ? (
             <img
               src={product.images[selectedImage]}
@@ -121,12 +127,12 @@ export default function ProductDetail() {
       </div>
 
       {/* Información del producto */}
-      <div className="pb-24 lg:pb-0">
+      <div className="pb-4 lg:pb-0">
         <h1 className="text-lg md:text-4xl font-bold mb-2">{product.name}</h1>
-        <p className="text-xl md:text-3xl font-bold text-primary mb-3">${product.price.toLocaleString()}</p>
+        <p className="text-xl md:text-3xl font-bold text-primary mb-3">${product.price.toLocaleString('es-AR')}</p>
 
         {/* Stock info - más visible */}
-        <div className="bg-dark-light p-2 md:p-3 rounded-lg mb-2 md:mb-4 border border-gray-800">
+        <div className="max-md:flex max-md:justify-between max-md:items-center bg-dark-light p-2 md:p-3 rounded-lg mb-2 md:mb-4 border border-gray-800">
           <p className="text-xs md:text-sm text-gray-300">
             Disponibles: <span className="text-white font-semibold">{product.stock} unidades</span>
           </p>
@@ -138,7 +144,17 @@ export default function ProductDetail() {
         {product.description && (
           <div className="mb-2 md:mb-4 bg-dark-light p-3 md:p-4 rounded-lg border border-gray-800">
             <h2 className="text-sm md:text-xl font-semibold mb-2">Descripción</h2>
-            <p className="text-gray-400 whitespace-pre-line text-xs md:text-base leading-relaxed">{product.description}</p>
+            <p className={`text-gray-400 whitespace-pre-line text-xs md:text-base leading-relaxed ${!expanded && isLong ? 'max-lg:line-clamp-4' : ''}`}>{product.description}</p>
+            {isLong && (
+              <button
+                type="button"
+                onClick={() => setExpanded(!expanded)}
+                aria-expanded={expanded}
+                className="lg:hidden text-primary text-sm font-medium pt-2"
+              >
+                {expanded ? 'Ver menos' : 'Ver más'}
+              </button>
+            )}
           </div>
         )}
 
@@ -162,28 +178,28 @@ export default function ProductDetail() {
         )}
 
         {product.stock > 0 ? (
-          <div className="fixed bottom-0 left-0 right-0 lg:static bg-dark-lighter lg:bg-transparent p-3 lg:p-0 border-t lg:border-t-0 border-gray-700 space-y-2 md:space-y-4 shadow-2xl lg:shadow-none z-20">
-            <div className="flex items-center justify-between">
-              <label className="text-xs md:text-sm font-medium">Cantidad:</label>
-              <div className="flex items-center space-x-2 md:space-x-3">
+          <div className="fixed bottom-0 left-0 right-0 lg:static bg-dark-lighter lg:bg-transparent p-3 lg:p-0 border-t lg:border-t-0 border-gray-700 flex items-center gap-2 lg:block lg:space-y-4 shadow-2xl lg:shadow-none z-20">
+            <div className="shrink-0 flex items-center lg:justify-between">
+              <label className="max-lg:hidden text-sm font-medium">Cantidad:</label>
+              <div className="flex items-center lg:space-x-3 max-lg:bg-dark-light max-lg:rounded-lg">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="btn bg-dark-light hover:bg-dark-lighter border border-gray-700 w-9 h-9 md:w-12 md:h-12 text-lg md:text-xl flex items-center justify-center rounded-full"
+                  className="btn bg-dark-light hover:bg-dark-lighter border border-gray-700 w-9 h-11 lg:w-12 lg:h-12 !p-0 text-xl flex items-center justify-center lg:rounded-full max-lg:!bg-transparent max-lg:!border-0"
                 >
                   -
                 </button>
-                <span className="text-lg md:text-xl font-semibold w-8 md:w-12 text-center">{quantity}</span>
+                <span className="text-lg lg:text-xl font-semibold w-7 lg:w-12 text-center">{quantity}</span>
                 <button
                   onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
-                  className="btn bg-dark-light hover:bg-dark-lighter border border-gray-700 w-9 h-9 md:w-12 md:h-12 text-lg md:text-xl flex items-center justify-center rounded-full"
+                  className="btn bg-dark-light hover:bg-dark-lighter border border-gray-700 w-9 h-11 lg:w-12 lg:h-12 !p-0 text-xl flex items-center justify-center lg:rounded-full max-lg:!bg-transparent max-lg:!border-0"
                 >
                   +
                 </button>
               </div>
             </div>
 
-            <button onClick={handleAddToCart} className="btn btn-primary w-full text-base md:text-lg py-3 md:py-4 font-bold shadow-xl">
-              🛒 Agregar al Carrito
+            <button onClick={handleAddToCart} className="btn btn-primary flex-1 lg:w-full max-lg:!px-2 max-lg:h-11 max-lg:!py-0 text-base md:text-lg lg:py-4 font-bold shadow-xl">
+              <span className="max-lg:hidden">🛒 </span>Agregar al carrito
             </button>
           </div>
         ) : (

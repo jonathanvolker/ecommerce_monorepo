@@ -37,7 +37,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-dark-lighter border-t border-gray-800 mt-auto">
-      <div className="container mx-auto px-4 py-6 md:py-10">
+      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 md:py-10">
         {/* Brand */}
         <div className="mb-6">
           <h3 className="text-xl md:text-2xl font-bold mb-2">

@@ -116,30 +116,29 @@ export default function Home() {
   };
 
   return (
-    <div className="px-3 md:px-0">
-      <section className="text-center py-4 md:py-8">
-        <p className="text-lg md:text-xl text-gray-400 mb-4 md:mb-6">
-          {storeConfig?.homeMainText || 'Tu tienda de confianza para productos de calidad +18'}
-        </p>
-        <Link to="/products" className="btn-primary inline-block my-4 md:my-6">
-          Visita nuestro catalogo
+    <div>
+      <section className="text-center md:pb-4">
+        <Link to="/products" className="btn-primary inline-block !py-2.5 text-sm md:text-base max-md:block max-md:h-10 max-md:leading-5">
+          <span className="md:hidden">Ver catálogo</span>
+          <span className="hidden md:inline">Visita nuestro catalogo</span>
         </Link>
       </section>
 
       {/* Sección de Ofertas */}
       {onSaleProducts.length > 0 && (
-        <section className="py-4 md:py-12">
-          <div className="flex justify-between items-center mb-3 md:mb-8">
+        <section className="max-md:pt-6 md:py-6">
+          <div className="flex justify-between items-baseline md:items-center mb-3 md:mb-8">
             <h2 className="text-xl md:text-3xl font-bold">
-              <span className="text-primary">Ofertas</span> Especiales
+              <span className="text-primary">Ofertas</span><span className="max-md:hidden"> Especiales</span>
             </h2>
-            <Link to="/products?isOnSale=true" className="btn-secondary px-2 md:px-4 py-1 md:py-2 text-[10px] md:text-sm whitespace-nowrap">
-              Ver ofertas
+            <Link to="/products?isOnSale=true" className="md:btn-secondary max-md:text-primary md:px-4 md:py-2 text-sm whitespace-nowrap">
+              <span className="md:hidden">Ver todas →</span>
+              <span className="hidden md:inline">Ver ofertas</span>
             </Link>
           </div>
           <div className="relative">
             <div
-              className="md:grid md:grid-cols-3 md:gap-6 flex gap-2 overflow-x-auto snap-x snap-mandatory pb-2 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none]"
+              className="md:grid md:grid-cols-3 md:gap-6 flex gap-2.5 max-md:-mr-4 max-md:pr-4 overflow-x-auto snap-x snap-mandatory pb-2 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none]"
               style={{ scrollbarWidth: 'none' }}
             >
               {getSalePage().map((product, index) => (
@@ -168,9 +167,9 @@ export default function Home() {
                       <span className="bg-primary text-white text-xs md:text-sm font-bold px-3 py-1.5 rounded-full shadow-lg">Ver →</span>
                     </div>
                   </div>
-                  <div className="p-3 md:p-6 flex flex-col">
+                  <div className="p-2.5 md:p-6 flex flex-col">
                     <h3 className="font-semibold mb-2 md:mb-3 line-clamp-2 text-sm md:text-lg min-h-[2.5rem] md:min-h-[3.5rem]">{product.name}</h3>
-                    <p className="text-primary font-bold text-base md:text-2xl mt-auto">${product.price?.toLocaleString() || '0'}</p>
+                    <p className="text-primary font-bold text-base md:text-2xl mt-auto">${product.price?.toLocaleString('es-AR') || '0'}</p>
                   </div>
                 </Link>
               ))}
@@ -189,13 +188,14 @@ export default function Home() {
         </section>
       )}
 
-      <section className="py-4 md:py-12">
-        <div className="flex justify-between items-center mb-3 md:mb-8">
+      <section className="max-md:pt-6 md:py-6">
+        <div className="flex justify-between items-baseline md:items-center mb-3 md:mb-8">
           <h2 className="text-xl md:text-3xl font-bold">
-            Productos <span className="text-primary">Destacados</span>
+            <span className="max-md:hidden">Productos </span><span className="md:text-primary">Destacados</span>
           </h2>
-          <Link to="/products?isFeatured=true" className="btn-secondary px-2 md:px-4 py-1 md:py-2 text-[10px] md:text-sm whitespace-nowrap">
-            Ver destacados
+          <Link to="/products?isFeatured=true" className="md:btn-secondary max-md:text-primary md:px-4 md:py-2 text-sm whitespace-nowrap">
+            <span className="md:hidden">Ver todos →</span>
+            <span className="hidden md:inline">Ver destacados</span>
           </Link>
         </div>
         {loading ? (
@@ -205,7 +205,7 @@ export default function Home() {
         ) : featuredProducts.length > 0 ? (
           <div className="relative">
             <div
-              className="md:grid md:grid-cols-3 md:gap-6 flex gap-2 overflow-x-auto snap-x snap-mandatory pb-2 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none]"
+              className="md:grid md:grid-cols-3 md:gap-6 flex gap-2.5 max-md:-mr-4 max-md:pr-4 overflow-x-auto snap-x snap-mandatory pb-2 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none]"
               style={{ scrollbarWidth: 'none' }}
             >
               {getFeaturedPage().map((product, index) => (
@@ -231,9 +231,9 @@ export default function Home() {
                       <span className="bg-primary text-white text-xs md:text-sm font-bold px-3 py-1.5 rounded-full shadow-lg">Ver →</span>
                     </div>
                   </div>
-                  <div className="p-3 md:p-6 flex flex-col">
+                  <div className="p-2.5 md:p-6 flex flex-col">
                     <h3 className="font-semibold mb-2 md:mb-3 line-clamp-2 text-sm md:text-lg min-h-[2.5rem] md:min-h-[3.5rem]">{product.name}</h3>
-                    <p className="text-primary font-bold text-base md:text-2xl mt-auto">${product.price?.toLocaleString() || '0'}</p>
+                    <p className="text-primary font-bold text-base md:text-2xl mt-auto">${product.price?.toLocaleString('es-AR') || '0'}</p>
                   </div>
                 </Link>
               ))}
@@ -254,8 +254,12 @@ export default function Home() {
         )}
       </section>
 
+      <p className="text-sm md:text-xl text-gray-400 text-center pt-5 md:pt-4">
+        {storeConfig?.homeMainText || 'Tu tienda de confianza para productos de calidad +18'}
+      </p>
+
       {/* Banner decorativo al final */}
-      <section className="py-8 md:py-12">
+      <section className="py-4 md:py-8">
         <div className="flex justify-center">
           <img 
             src="https://res.cloudinary.com/volkerdev/image/upload/v1767374835/SexySecret/sexy_recortada_1_ozel31.png" 

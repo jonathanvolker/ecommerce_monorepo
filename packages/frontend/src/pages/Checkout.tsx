@@ -152,7 +152,7 @@ export default function Checkout() {
     if (!storeConfig || !savedOrderData) return;
     
     const itemsList = savedOrderData.items
-      .map((item) => `• ${item.name} x${item.quantity} - $${(item.price * item.quantity).toLocaleString()}`)
+      .map((item) => `• ${item.name} x${item.quantity} - $${(item.price * item.quantity).toLocaleString('es-AR')}`)
       .join('\n');
     
     const shippingMethodText = savedOrderData.shippingMethod === 'PICKUP' 
@@ -162,14 +162,14 @@ export default function Checkout() {
         : 'Correo Argentino';
     
     const shippingLine = savedOrderData.shippingCost > 0 
-      ? `Envío (${shippingMethodText}): $${savedOrderData.shippingCost.toLocaleString()}\n` 
+      ? `Envío (${shippingMethodText}): $${savedOrderData.shippingCost.toLocaleString('es-AR')}\n` 
       : savedOrderData.shippingMethod !== 'PICKUP'
         ? `Envío (${shippingMethodText}): A convenir\n`
         : '';
     
     const total = savedOrderData.subtotal + savedOrderData.shippingCost;
     
-    const message = `¡Hola SexySecret!\nAcabo de realizar un pedido #${orderId.slice(-8).toUpperCase()}\n\nProductos:\n${itemsList}\n\nSubtotal: $${savedOrderData.subtotal.toLocaleString()}\n${shippingLine}Total: $${total.toLocaleString()}\n\nMétodo de envío: ${shippingMethodText}\n\nGracias por tu compra!`;
+    const message = `¡Hola SexySecret!\nAcabo de realizar un pedido #${orderId.slice(-8).toUpperCase()}\n\nProductos:\n${itemsList}\n\nSubtotal: $${savedOrderData.subtotal.toLocaleString('es-AR')}\n${shippingLine}Total: $${total.toLocaleString('es-AR')}\n\nMétodo de envío: ${shippingMethodText}\n\nGracias por tu compra!`;
     
     const whatsappUrl = `https://wa.me/${storeConfig.whatsappNumber}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
@@ -222,26 +222,26 @@ export default function Checkout() {
                 <select {...register('shippingMethod')} className="input w-full">
                   <option value="PICKUP">Retiro en Local (Gratis)</option>
                   <option value="VIA_CARGO">
-                    Vía Cargo {storeConfig?.shippingCosts?.VIA_CARGO ? `($${storeConfig.shippingCosts.VIA_CARGO})` : '(A acordar)'}
+                    Vía Cargo {storeConfig?.shippingCosts?.VIA_CARGO ? `($${storeConfig.shippingCosts.VIA_CARGO.toLocaleString('es-AR')})` : '(A acordar)'}
                   </option>
                   <option value="CORREO_ARGENTINO">
-                    Correo Argentino {storeConfig?.shippingCosts?.CORREO_ARGENTINO ? `($${storeConfig.shippingCosts.CORREO_ARGENTINO})` : '(A acordar)'}
+                    Correo Argentino {storeConfig?.shippingCosts?.CORREO_ARGENTINO ? `($${storeConfig.shippingCosts.CORREO_ARGENTINO.toLocaleString('es-AR')})` : '(A acordar)'}
                   </option>
                 </select>
                 <div className="mt-4 p-4 bg-gray-800 rounded-lg">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <span>Subtotal productos:</span>
-                    <span className="text-right">${getTotalAmount().toLocaleString()}</span>
+                    <span className="text-right">${getTotalAmount().toLocaleString('es-AR')}</span>
                   </div>
                   {getShippingCost() > 0 && (
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <span>Envío:</span>
-                      <span className="text-right">${getShippingCost().toLocaleString()}</span>
+                      <span className="text-right">${getShippingCost().toLocaleString('es-AR')}</span>
                     </div>
                   )}
                   <div className="grid grid-cols-2 gap-4 text-lg font-bold mt-2 pt-2 border-t border-gray-600">
                     <span>Total:</span>
-                    <span className="text-right text-primary">${total.toLocaleString()}</span>
+                    <span className="text-right text-primary">${total.toLocaleString('es-AR')}</span>
                   </div>
                 </div>
               </div>
@@ -317,7 +317,7 @@ export default function Checkout() {
                 </div>
                 <div className="flex justify-between text-xl font-bold mt-4 pt-4 border-t border-white border-opacity-30">
                   <span>Monto a transferir:</span>
-                  <span>${total.toLocaleString()}</span>
+                  <span>${total.toLocaleString('es-AR')}</span>
                 </div>
               </div>
             </div>
@@ -331,18 +331,18 @@ export default function Checkout() {
                     <span>
                       {item.name} x{item.quantity}
                     </span>
-                    <span className="text-primary">${(item.price * item.quantity).toLocaleString()}</span>
+                    <span className="text-primary">${(item.price * item.quantity).toLocaleString('es-AR')}</span>
                   </div>
                 ))}
                 {getShippingCost() > 0 && (
                   <div className="flex justify-between text-sm">
                     <span>Envío ({shippingMethod === 'VIA_CARGO' ? 'Vía Cargo' : 'Correo Argentino'})</span>
-                    <span className="text-primary">${getShippingCost().toLocaleString()}</span>
+                    <span className="text-primary">${getShippingCost().toLocaleString('es-AR')}</span>
                   </div>
                 )}
                 <div className="border-t border-gray-700 pt-3 flex justify-between text-lg font-bold">
                   <span>Total</span>
-                  <span className="text-primary">${total.toLocaleString()}</span>
+                  <span className="text-primary">${total.toLocaleString('es-AR')}</span>
                 </div>
               </div>
             </div>
@@ -385,12 +385,12 @@ export default function Checkout() {
                 <span>
                   {item.name} x{item.quantity}
                 </span>
-                <span className="text-primary">${(item.price * item.quantity).toLocaleString()}</span>
+                <span className="text-primary">${(item.price * item.quantity).toLocaleString('es-AR')}</span>
               </div>
             ))}
             <div className="border-t border-gray-700 pt-2 flex justify-between text-lg font-bold">
               <span>Total</span>
-              <span className="text-primary">${total.toLocaleString()}</span>
+              <span className="text-primary">${total.toLocaleString('es-AR')}</span>
             </div>
           </div>
         </div>
